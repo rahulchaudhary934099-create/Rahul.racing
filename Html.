@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rahul Racing</title>
+<style>
+body{margin:0;background:#171717;color:white;text-align:center;font-family:Arial}
+h2{color:#00e676}
+canvas{background:#444;display:block;margin:auto;border:3px solid white}
+button{padding:15px 28px;margin:10px;background:#00c853;color:white;border:0;border-radius:12px;font-size:20px}
+</style>
+</head>
+<body>
+<h2>🏎️ RAHUL RACING</h2>
+<h3>Score: <span id="score">0</span></h3>
+<canvas id="game" width="320" height="500"></canvas>
+<button onclick="move(-1)">⬅️</button>
+<button onclick="move(1)">➡️</button>
+<br>
+<button onclick="restart()">RESTART</button>
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let x=135,y=410,enemy=[],score=0,over=false;
+function car(a,b,color){
+ctx.fillStyle=color;
+ctx.fillRect(a,b,48,75);
+ctx.fillStyle="white";
+ctx.fillRect(a+8,b+10,32,18);
+ctx.fillStyle="black";
+ctx.fillRect(a-4,b+12,7,18);
+ctx.fillRect(a+45,b+12,7,18);
+ctx.fillRect(a-4,b+48,7,18);
+ctx.fillRect(a+45,b+48,7,18);
+}
+function move(n){if(!over)x=Math.max(5,Math.min(267,x+n*55))}
+function restart(){x=135;enemy=[];score=0;over=false;loop()}
+function loop(){
+if(over)return;
+ctx.clearRect(0,0,320,500);
+ctx.fillStyle="#555";ctx.fillRect(0,0,320,500);
+ctx.strokeStyle="white";ctx.setLineDash([25,20]);ctx.lineWidth=4;
+ctx.beginPath();ctx.moveTo(160,0);ctx.lineTo(160,500);ctx.stroke();ctx.setLineDash([]);
+if(Math.random()<0.025)enemy.push({x:Math.random()<0.5?65:215,y:-80});
+enemy.forEach(e=>{e.y+=5;car(e.x,e.y,"red")});
+car(x,y,"lime");
+enemy.forEach(e=>{
+if(x<e.x+43&&x+43>e.x&&y<e.y+70&&y+70>e.y){
+over=true;ctx.fillStyle="white";ctx.font="25px Arial";
+ctx.fillText("GAME OVER!",75,240);
+}
+});
+enemy=enemy.filter(e=>e.y<520);
+score++;
+document.getElementById("score").innerText=Math.floor(score/10);
+if(!over)requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
