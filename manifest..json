@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Rahul Racing",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Rahul Racing",
+  "start_url": "/",
+  "theme_color": "#ffff66",
+  "id": "https://rahulchaudhary934099-create.github.io/Rahul.racing/",
+  "description": "Rahul Racing is an exciting mobile car racing game. Play and enjoy racing!"
+}
