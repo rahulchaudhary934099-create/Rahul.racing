@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rahul Racing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:system-ui,Arial,sans-serif;display:flex;justify-content:center;min-height:100vh}
+.game{width:min(100%,440px);padding:14px;display:flex;flex-direction:column;gap:12px}
+.stats{display:flex;justify-content:space-between;text-align:center;background:#1e293b;border-radius:14px;padding:10px}
+.stats small{display:block;color:#aab8cc;font-size:11px;letter-spacing:1px}
+.stats strong{font-size:24px}
+.arena{position:relative;width:100%}
+canvas{display:block;width:100%;height:auto;border-radius:14px;background:#28613d;touch-action:none}
+.overlay{position:absolute;inset:0;border-radius:14px;background:#07121be8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+.overlay h1{font-size:30px;margin:8px 0}
+.overlay p{color:#d7e0ec}
+button{border:1px solid #64748b;border-radius:14px;padding:14px 22px;background:#263449;color:#fff;font-size:22px;font-weight:800;touch-action:manipulation}
+.primary{background:#2563eb;border:0;font-size:18px;margin-top:14px}
+.controls{display:flex;align-items:center;gap:12px}
+.controls button{flex:1}
+.hint{text-align:center;color:#aab8cc;font-size:12px;line-height:1.5}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main class="game">
+  <header class="stats">
+    <div><small>SCORE</small><strong id="score">0</strong></div>
+    <div><small>BEST</small><strong id="best">0</strong></div>
+    <div><small>SPEED</small><strong id="speed">1.0x</strong></div>
+  </header>
+  <section class="arena">
+    <canvas id="game" width="360" height="560" aria-label="Rahul Racing car game"></canvas>
+    <div class="overlay" id="start">
+      <div style="font-size:54px">🏎️</div>
+      <h1>RAHUL RACING</h1>
+      <p>Traffic se bacho aur apna high score banao!</p>
+      <button class="primary" id="play">▶ PLAY</button>
+    </div>
+    <div class="overlay hidden" id="over">
+      <div style="font-size:48px">💥</div>
+      <h1>GAME OVER</h1>
+      <p>Your score: <strong id="final">0</strong></p>
+      <button class="primary" id="retry">↻ PHIR KHELO</button>
+    </div>
+  </section>
+  <nav class="controls" aria-label="Car controls">
+    <button id="left" aria-label="Move left">⬅️</button>
+    <div class="hint">LEFT / RIGHT<br>दूसरी कारों से बचो</div>
+    <button id="right" aria-label="Move right">➡️</button>
+  </nav>
+  <div class="hint">मोबाइल पर बटन दबाओ या कंप्यूटर पर ← → की दबाओ।</div>
+</main>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const lanes = [95, 180, 265];
+  let player = 1, enemies = [], score = 0, best = 0, running = false, frame = 0, speed = 3;
+  try { best = Number(localStorage.getItem('rahulRacingBest')) || 0; } catch (_) {}
+  $('best').textContent = best;
+
+  function drawCar(x, y, color, hero = false) {
+    ctx.fillStyle = '#101820';
+    ctx.fillRect(x - 18, y + 10, 6, 24);
+    ctx.fillRect(x + 12, y + 10, 6, 24);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x - 14, y, 28, 48, 7);
+    ctx.fill();
+    ctx.fillStyle = hero ? '#b9edff' : '#dbeafe';
+    ctx.fillRect(x - 9, y + 7, 18, 12);
+    ctx.fillStyle = hero ? '#facc15' : '#ef4444';
+    ctx.fillRect(x - 10, y + 37, 7, 4);
+    ctx.fillRect(x + 3, y + 37, 7, 4);
+  }
+
+  function draw() {
+    ctx.fillStyle = '#28613d'; ctx.fillRect(0, 0, 360, 560);
+    ctx.fillStyle = '#333b48'; ctx.fillRect(40, 0, 280, 560);
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(40, 0, 5, 560); ctx.fillRect(315, 0, 5, 560);
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3; ctx.setLineDash([28, 24]);
+    ctx.lineDashOffset = -(frame * speed) % 52;
+    ctx.beginPath();
+    ctx.moveTo(133, 0); ctx.lineTo(133, 560);
+    ctx.moveTo(226, 0); ctx.lineTo(226, 560);
+    ctx.stroke(); ctx.setLineDash([]);
+    enemies.forEach(e => drawCar(lanes[e.lane], e.y, e.color));
+    drawCar(lanes[player], 475, '#2563eb', true);
+  }
+
+  function gameOver() {
+    running = false;
+    $('final').textContent = Math.floor(score);
+    $('over').classList.remove('hidden');
+    if (score > best) {
+      best = Math.floor(score);
+      $('best').textContent = best;
+      try { localStorage.setItem('rahulRacingBest', best); } catch (_) {}
+    }
+  }
+
+  function loop() {
+    if (!running) return;
+    frame++;
+    score += 0.12;
+    speed = 3 + Math.min(5, score / 90);
+    if (frame % Math.max(28, 65 - Math.floor(speed * 4)) === 0) {
+      const lane = Math.floor(Math.random() * 3);
+      enemies.push({ lane, y: -60, color: ['#ef4444', '#eab308', '#a855f7', '#f97316'][Math.floor(Math.random() * 4)] });
+    }
+    enemies.forEach(e => e.y += speed);
+    enemies = enemies.filter(e => e.y < 610);
+    if (enemies.some(e => e.lane === player && e.y > 430 && e.y < 515)) {
+      gameOver(); draw(); return;
+    }
+    $('score').textContent = Math.floor(score);
+    $('speed').textContent = (speed / 3).toFixed(1) + 'x';
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    player = 1; enemies = []; score = 0; frame = 0; speed = 3; running = true;
+    $('start').classList.add('hidden');
+    $('over').classList.add('hidden');
+    $('score').textContent = '0'; $('speed').textContent = '1.0x';
+    draw(); requestAnimationFrame(loop);
+  }
+  function left() { if (running) player = Math.max(0, player - 1); }
+  function right() { if (running) player = Math.min(2, player + 1); }
+
+  $('play').addEventListener('click', startGame);
+  $('retry').addEventListener('click', startGame);
+  $('left').addEventListener('pointerdown', e => { e.preventDefault(); left(); });
+  $('right').addEventListener('pointerdown', e => { e.preventDefault(); right(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') left();
+    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') right();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
